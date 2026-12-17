@@ -1,0 +1,60 @@
+let curYear = 'last6', curBasis = 'acc';
+
+function getMonthlyRows(period, basis) {
+  if (period === 'last6') {
+    const all = YEARS
+      .flatMap(y => (Y[y] && Array.isArray(Y[y][basis])) ? Y[y][basis] : [])
+      .slice()
+      .sort((a, b) => a.m.localeCompare(b.m));
+
+    // Toma los últimos 6 meses con datos reales (funciona incluso al cruzar de año)
+    return all.slice(-6);
+  }
+  return (Y[period] && Array.isArray(Y[period][basis])) ? Y[period][basis] : [];
+}
+
+function renderYearSeg() {
+  const el = $('#yearSeg');
+  const opts = [
+    { v: 'last6', label: 'Últimos 6 meses' },
+    ...YEARS.map(y => ({ v: String(y), label: String(y) }))
+  ];
+
+  el.innerHTML = opts
+    .map(o => `<button data-y="${o.v}" aria-pressed="${o.v === curYear}">${o.label}</button>`)
+    .join('');
+
+  el.querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      curYear = b.dataset.y;
+      renderYearSeg();
+      renderMonthly();
+    };
+  });
+}
+
+document.querySelectorAll('#basisSeg button').forEach(b => {
+  b.onclick = () => {
+    curBasis = b.dataset.b;
+    document.querySelectorAll('#basisSeg button')
+      .forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    renderMonthly();
+  };
+});
+
+function renderMonthly() {
+  const rows = getMonthlyRows(curYear, curBasis);
+  const box = $('#monthly');
+
+  const lbl = $('#periodLabel');
+  if (lbl && rows.length) {
+    lbl.textContent = `${rows[0].m} → ${rows[rows.length - 1].m} (${rows.length} meses)`;
+  }
+
+  // Conserva aquí tu cálculo actual de `pk`, la llamada a `drawChart(rows, pk)`
+  // y el renderizado de `box` usando `rows` y `curBasis` ('acc' o 'con').
+}
+
+// Ejecutar tras descifrar `payload` y cargar `YEARS` e `Y`:
+renderYearSeg();
+renderMonthly();
